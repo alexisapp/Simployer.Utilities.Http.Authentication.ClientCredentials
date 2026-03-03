@@ -32,10 +32,21 @@ namespace Microsoft.Extensions.DependencyInjection
         /// <returns><paramref name="services"/></returns>
         public static IServiceCollection AddHttpClientCredentialsAuthentication(this IServiceCollection services)
         {
-            return services
+            services
                 .AddSingleton<IAccessTokenCache, AccessTokenCache>()
-                .AddSingleton<IAccessTokenValidationService, AccessTokenValidationService>()
-                .AddSingleton<IClientCredentialsService, ClientCredentialsService>();
+                .AddSingleton<IAccessTokenValidationService, AccessTokenValidationService>();
+
+#if NETSTANDARD2_0
+            services.AddHttpClient<IClientCredentialsService, ClientCredentialsService>();
+#else
+            services.AddHttpClient<IClientCredentialsService, ClientCredentialsService>()
+                .ConfigurePrimaryHttpMessageHandler(() => new System.Net.Http.SocketsHttpHandler
+                {
+                    PooledConnectionLifetime = TimeSpan.FromMinutes(2)
+                });
+#endif
+
+            return services;
         }
 
         /// <summary>
